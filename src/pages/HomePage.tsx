@@ -1,35 +1,35 @@
 // SPDX-FileCopyrightText: Copyright Orangebot, Inc. and Medplum contributors
 // SPDX-License-Identifier: Apache-2.0
 import { Title } from '@mantine/core';
-import { getReferenceString } from '@medplum/core';
 import type { Practitioner } from '@medplum/fhirtypes';
-import { Document, ResourceName, SearchControl, useMedplumNavigate, useMedplumProfile } from '@medplum/react';
+import { Document, ResourceName, useMedplumProfile } from '@medplum/react';
 import type { JSX } from 'react';
-import { Outlet } from 'react-router';
+import { useWhisper } from '../hooks/useWhisper';
 
-/**
- * Home page that greets the user and displays a list of patients.
- * @returns A React component that displays the home page.
- */
 export function HomePage(): JSX.Element {
-  // useMedplumProfile() returns the "profile resource" associated with the user.
-  // This can be a Practitioner, Patient, or RelatedPerson depending on the user's role in the project.
-  // See the "Register" tutorial for more detail
-  // https://www.medplum.com/docs/tutorials/register
   const profile = useMedplumProfile() as Practitioner;
-  const navigate = useMedplumNavigate();
+
+  const whisper = useWhisper({
+    onTranscript: (text) => {
+      console.log('Transcript:', text);
+    },
+  });
 
   return (
     <Document>
       <Title>
         Welcome <ResourceName value={profile} link />
       </Title>
-      <SearchControl
-        search={{ resourceType: 'Patient', fields: ['name', 'birthdate', 'gender'] }}
-        onClick={(e) => navigate(`/${getReferenceString(e.resource)}`)}
-        onNew={() => navigate('/Patient/new')}
-      />
-      <Outlet />
+      <button onClick={whisper.start}>Start</button>
+      <button onClick={whisper.stop}>Stop</button>
+
+      <div>Status: {whisper.status}</div>
+
+      {whisper.transcripts.map((item) => (
+        <div key={item.timestamp}>{item.text}</div>
+      ))}
+
+      {whisper.status === 'speech_started' && <div>Listening...</div>}
     </Document>
   );
 }
